@@ -78,7 +78,7 @@ const plain = s => s.replace(/\[\^[^\]]+\]/g, '').replace(/\[([^\]]*)\]\([^)]*\)
 const wordsIn = s => (s.match(/\S+/g) || []).length;
 
 /* ---------- Book parsing: split into chapters and reading sittings ---------- */
-const LABEL = /^(अध्याय|शिक्षा|प्रकरण|सर्ग|पाठ|कथा|प्रसंग)\s+\S+$/;  // a number line printed just before a heading
+const LABEL = /^(अध्याय|शिक्षा|प्रकरण|सर्ग|पाठ|कथा|प्रसंग|भाग|पद्य|श्लोक)\s+\S+$/;  // a number line printed just before a heading
 // "वचन 97–145" for a part made of numbered sayings (label only; sittings are not affected)
 function sayingRange(bl) {
   const n = bl.map(b => (b.match(/^\*\*(\d+)\.\*\*/) || [])[1]).filter(Boolean);
@@ -171,7 +171,8 @@ function parseBook(src, meta) {
     const blocks = c.lines.join('\n').split(/\n\s*\n/).filter(b => b.trim());
     const total = wordsIn(c.lines.join(' '));
     const base = { title: c.title, raw: c.items ? null : c.raw, part: c.part, num: c.num, chapter: ci, items: c.items || null };
-    if (total <= MAX_WORDS) { units.push({ ...base, intro: c.intro, md: blocks.join('\n\n'), words: total }); return; }
+    // a reference list (दोहा-सूची, श्लोक-सूची …) stays one sitting, however long: nobody reads it through
+    if (total <= MAX_WORDS || /सूची$/.test(c.title || '')) { units.push({ ...base, intro: c.intro, md: blocks.join('\n\n'), words: total }); return; }
     // Balanced split: decide the number of parts first (~2,000 words each), then cut at the natural break
     // (sub-heading > question / numbered saying > plain paragraph) nearest to each equal share.
     const w = blocks.map(b => wordsIn(b)), k = Math.max(2, Math.round(total / SPLIT_WORDS)), share = total / k;
@@ -207,7 +208,7 @@ function parseBook(src, meta) {
     });
     pieces.forEach((p, n) => units.push({
       ...base, intro: n ? null : c.intro, md: blocks.slice(p.from, p.to).join('\n\n'), words: p.words,
-      piece: n + 1, pieces: pieces.length, ctx: p.ctx, range: sayingRange(blocks.slice(p.from, p.to)),
+      piece: n + 1, pieces: pieces.length, ctx: p.ctx, range: meta && meta.ranges ? sayingRange(blocks.slice(p.from, p.to)) : null, // only books made of numbered sayings (books.json "ranges": true)
     }));
   });
 

@@ -413,7 +413,9 @@ function tileHtml(b) {
 }
 // every book keeps its own category (library chips, filters); only the home shelves group the small ones
 const catOf = b => b.category || 'अन्य';
-const categories = () => { const c = [...new Set(library.map(catOf))]; return [...c.filter(x => x !== 'अन्य'), ...c.filter(x => x === 'अन्य')]; };
+// shelves in a fixed, meaningful order: a saint's own words, then texts with their meaning, then guidance for daily life
+const SHELF_ORDER = ['सन्त-वाणी', 'शास्त्र और टीका', 'साधना और जीवन'];
+const categories = () => { const c = [...new Set(library.map(catOf))], r = x => { const i = SHELF_ORDER.indexOf(x); return i < 0 ? (x === 'अन्य' ? 99 : 50) : i; }; return c.sort((a, b) => r(a) - r(b)); };
 function shelvesHtml() {
   // up to 4 books: a calm list; more: “पढ़ रहे हैं” + one horizontal shelf per category
   if (library.length <= 4) return `<h2 class="shelf-h">ग्रन्थ</h2><div class="shelf">${library.map(b => {

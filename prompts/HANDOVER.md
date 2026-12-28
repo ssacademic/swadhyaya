@@ -30,18 +30,34 @@ This chat has two jobs:
 | A new book | the book's **`.docx`** (or `.md`), in addition to one of the above |
 | A bug | a screenshot + what you tapped |
 
-## Current state (8 Nov 2026, `sw.js` VERSION `svadhyay-v28`)
+## Current state (28 Dec 2026, `sw.js` VERSION `svadhyay-v33`)
 
-**Books (6):**
+**Shelves (fixed order, `SHELF_ORDER` in app.js):** सन्त-वाणी (a saint's own words) → शास्त्र और टीका (a text with its meaning) → साधना और जीवन (guidance for daily life). Unknown categories go after these.
+
+**Books (14):**
 
 | slug | type | sittings | वचन | notes |
 |---|---|---|---|---|
-| `udiya-baba-upadesh` | उपदेश: parts → chapters → प्रश्नोत्तर + numbered sayings | 71 | 937 (auto, all numbered sayings; could be curated to the best ~250) | |
+| `udiya-baba-upadesh` | उपदेश (`ranges: true`): parts → chapters → प्रश्नोत्तर + numbered sayings | 71 | 937 (auto, all numbered sayings; could be curated to the best ~250) | |
 | `swarg-ka-viman` | दृष्टान्त-कथा: 325 short teachings, headings are sayings | 80 (packed) | 279 (headings that are sayings + closing lessons where the heading is only a title; topics from the book's own विषय-संकेत) | |
 | `ramakrishna-vachanamrit-1` | संवाद (dialogue diary) | 96 | 95 (hand-picked; each runs to the end of its thought) | `voice: श्रीरामकृष्ण` |
 | `ramakrishna-vachanamrit-2` | संवाद (dialogue diary) | 77 | 86 (hand-picked from 216 candidates; every one read in full) | `voice: श्रीरामकृष्ण`; converted from .docx with `pandoc -t gfm --wrap=none`, no parser changes needed |
 | `vaikunth-dham-ke-amrit-phal` | उपदेश: 482 numbered sayings (from slates) + 26 प्रश्नोत्तर | 15 | 259 (hand-picked from all 482 + Q&A, each read in full; left out: पद, quotations, भावार्थ, anecdotes, words to one person, food/medicine remedies, repeats) | Awadhi-flavoured speech kept by the editor; converted with pandoc, then `## वचनामृत/प्रश्नोत्तर/शब्द-सूची` raised to `#` |
-| `tripura-rahasya` | शास्त्र: 22 chapters of Hindi translation (॥ N॥) + विशेष notes; **its own Sanskrit removed on request** (299 śloka groups, chapter colophons, भूमिका quotes, the all-Sanskrit आत्मपरिचयः); quotations from other texts (गीता, तुलसी, देव्यथर्वशीर्ष …) kept; original with Sanskrit not in the repo | 42 | 140 (from the 1,192 translation paragraphs: 833 left after dropping narration were all read; kept the self-contained teachings of दत्तात्रेय, हेमलेखा, जनक, the Devi, हेमाङ्गद) | `category: शास्त्र`; ~9 h |
+| `tripura-rahasya` | शास्त्र: 22 chapters of Hindi translation (॥ N॥) + विशेष notes; **its own Sanskrit removed on request** (299 śloka groups, chapter colophons, भूमिका quotes, the all-Sanskrit आत्मपरिचयः); quotations from other texts (गीता, तुलसी, देव्यथर्वशीर्ष …) kept; original with Sanskrit not in the repo | 42 | 140 (from the 1,192 translation paragraphs: 833 left after dropping narration were all read; kept the self-contained teachings of दत्तात्रेय, हेमलेखा, जनक, the Devi, हेमाङ्गद) | `category: शास्त्र और टीका`; ~9 h |
+| `bhavarog-ki-ramban-dava` | साधना: पोद्दारजी's essays (दस 'सकार', numbered rules) | 23 | 88 (39 numbered maxims + 49 prose sentences; left out dated women's-conduct list, health rules, list-dependent items) | |
+| `tulsi-dohawali` (title “तुलसी दोहावली”; other दोहावलियाँ may come) | शास्त्र: 573 दोहे, each with भावार्थ | 23 (दोहा-सूची stays one sitting) | 147 (doha's 2 lines + full भावार्थ as one 3-line वचन; left out narrative, astrology, women/caste dohe) | |
+| `charpat-panjarika` | शास्त्र: भज गोविन्दं, 16 verses + सुरतटिनी; अर्थ, समश्लोकी पद्य, विवेचन, दृष्टान्त | 34 | 120 (15 अर्थ + 105 from 519 विवेचन sentences; left out the नारी-देह chapter and story parts) | its little Sanskrit (19 verse blocks) kept: it *is* the famous text |
+
+| `mani-ratna-mala` | शास्त्र: शंकराचार्य's प्रश्नोत्तरी, 32 पद्य; मूल, अर्थ, छप्पय, विवेचन (शंका-समाधान), दृष्टान्त | 66 | 288 (88 question–answer pairs from the अर्थ, one pair per वचन + 200 from 767 विवेचन sentences; left out the women-related pairs and stories) | `# प्रस्तावना` lowered to `##` so it is not a part label over all chapters; Sanskrit kept |
+| `dincharya` | साधना: सान्याल's daily routine (सन्ध्या, ध्यान, जप, योग, भक्ति, आहार, संयम) + परिशिष्ट स्तोत्रावली/पद्यावली | 40 | 141 (author's prose only, before परिशिष्ट; left out stotras, pads, Gita lines in Krishna's voice, married-life and food-prohibition parts) | `# … पर सम्मतियाँ` lowered to `##` for the same reason; Sanskrit kept |
+
+| `gita-saral-padyanuvad` | शास्त्र: all 700 ślokas, Sanskrit + Hindi पद्य (तर्ज़ राधेश्याम), ज्ञान प्रकाश 1949; title “गीता — सरल पद्यानुवाद” (short for the cover) | 27 (one per chapter + front matter) | 113 (Krishna's teaching ślokas chosen by chapter.verse; each वचन = the Hindi verse lines) | Sanskrit kept |
+| `bhartrihari-shatak-traya` | शास्त्र: नीति · शृंगार · वैराग्य, Sanskrit + Hindi अर्थ | 35 (parts = the three शतक) | 118 (one śloka's full अर्थ each, from नीति and वैराग्य only; शृंगार, statecraft, fate-despair, satire and women-related verses left out) | Sanskrit kept |
+
+| `gitabhavan-doha-sangrah` | सन्त-वाणी: 407 dohas (कबीर, तुलसी, नारायण स्वामी, दयाबाई, नानक …) + सरलार्थ (by the editor) + गंगा श्लोक | 16 | 248 (doha + सरलार्थ; a source line “— रामचरितमानस …” between them is skipped, each line checked on its own; Ramayana story dohas, women/caste and harsh ones left out) | |
+
+**All 8 books from 28 Dec are in.** Sanskrit kept in verse/reference books (user, 28 Dec).
+
 
 **Themes:** 10 shared themes in `books/themes.json`, each with sub-topics (e.g. भक्ति और प्रेम → भक्ति, प्रेम, भक्त, कृपा, व्याकुलता, जगन्माता).
 
@@ -74,7 +90,7 @@ This chat has two jobs:
 
 ## App map (routes, all `#/…`)
 
-- `#/` **आज**: daily वचन (from all books, by date) · recall card (a saved item ≥3 days old: shows the first words, tap to reveal) · continue card · today's practice ring + 7 dots + weekly streak (a week counts with 3+ reading days; tap for 8-week chart) · shelves (≤4 books: list; more: “पढ़ रहे हैं” + one shelf per category; single-book categories go to “अन्य”)
+- `#/` **आज**: daily वचन (from all books, by date) · recall card (a saved item ≥3 days old: shows the first words, tap to reveal) · continue card · today's practice ring + 7 dots + weekly streak (a week counts with 3+ reading days; tap for 8-week chart) · shelves (≤4 books: list; more: “पढ़ रहे हैं” + one shelf per category; one-book categories share one shelf named after them, e.g. “दृष्टान्त-कथा · शास्त्र”; “और ग्रन्थ” only past three; library chips always show real categories)
 - `#/library[/category]`: grid, category/saint chips, search, sort
 - `#/book/<slug>`: cover, progress, rounds (“2 बार पूर्ण”, next round with undo), वचन button, search, contents in one hierarchy: part label (accent) › chapter/sitting (bold) › its parts or pieces (regular, indented); packed sittings fold out; thin progress line only on half-read sittings, reset progress (confirm + undo)
 - `#/read/<slug>/<n>[/a/<anchor>|/f/<text>]`: reader. Tap a paragraph → सहेजें / सुनें / चित्र / भेजें (or कॉपी). Select words → हाइलाइट व सहेजें. Saved = yellow; the book's chosen वचन = faint margin line + “❁ वचन” label. Footnotes in a sheet; cross-refs jump. End: मनन (one-line reflection), next sitting.
@@ -145,6 +161,19 @@ Every वचन (card, daily वचन, image, copy/share, media notification) i
 - Removing a book's Sanskrit: its own ślokas are the verse blocks numbered ॥ N॥; quotations from other texts carry a source line (— गीता 12.2) — keep those. All footnote definitions sit at the end of the file, after the last section, so never cut “everything after a heading”; drop only the definitions of footnotes that lived inside removed ślokas, then check refs = definitions.
 - Without ślokas, a translation-only chapter is cut at the first translation paragraph after a note (विशेष), else at any translation paragraph. Verse numbers (॥ 40॥) are no longer spoken (`unNumber` in book.js, used by listening and make-audio).
 - Since 5 books, home shows category shelves, not a list: `tools/smoke-test.js` now clicks any `#/book/` link.
+
+## Lessons (28 Dec, 3 books + shelves)
+- `ranges: true` in books.json: only then the header shows “वचन N–M” (udiya, vaikunth). Essays with numbered lists would otherwise get wrong labels.
+- A chapter whose title ends in `सूची` is never split (reference list, nobody reads it through).
+- Doha books: a वचन can be several `>` lines (doha + `भावार्थ — …`); the card shows line breaks.
+- Real Devanagari word counts need a Python token count; `wc -w` is wrong in this locale.
+
+- A short `#` section (<200 words) right before `##` chapters becomes a *part label* over all of them. For a front-matter section (प्रस्तावना, सम्मतियाँ), lower it to `##`.
+- Name a book after its author when other books with the same title may come (`tulsi-dohawali`, title “तुलसी दोहावली”).
+
+- Verse books: a वचन can be just the verse lines (one `>` line each). `/home/claude/work/tools/build_vachans_ml.py` takes list text with ` ⏎ ` between lines.
+
+- `LABEL` in book.js now also knows भाग / पद्य / श्लोक: such a line right before a heading becomes the chapter's kicker instead of a stray last line of the sitting before (fixed तुलसी दोहावली, चर्पट पंजरिका, मणिरत्नमाला; sittings unchanged).
 
 ## Known issues / decisions
 

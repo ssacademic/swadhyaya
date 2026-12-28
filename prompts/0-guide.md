@@ -80,7 +80,8 @@ The type decides the structure (prompt 1) and where the वचन come from (pro
 | `title`, `author` | shown on the cover and book page |
 | `speaker` | the saint or author (for reference only; वचन, images and shares are always credited to the **book title**, since a saint may be quoting a scripture or another saint) |
 | `voice` | conversation books only: the main speaker as written in bold |
-| `category` | shelf on the home page once there are 5+ books (उपदेश, दृष्टान्त-कथा, संवाद, जीवनी, पद एवं भजन, शास्त्र-टीका, पत्र); a category with only one book goes under “अन्य” |
+| `category` | home shelf: `सन्त-वाणी`, `शास्त्र और टीका` or `साधना और जीवन` (order fixed in app.js `SHELF_ORDER`); add a new one only when it will hold 3+ books |
+| `ranges` | `true` only for books of numbered sayings: shows “वचन N–M” in the header |
 | `about`, `color` | one line; cover colour (deep, muted) |
 | `vachans` | the वचन file name |
 | `audio` | optional: folder of `001.mp3…` recordings (see README) |
