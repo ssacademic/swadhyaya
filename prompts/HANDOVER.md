@@ -30,7 +30,7 @@ This chat has two jobs:
 | A new book | the book's **`.docx`** (or `.md`), in addition to one of the above |
 | A bug | a screenshot + what you tapped |
 
-## Current state (30 Dec 2026, `sw.js` VERSION `svadhyay-v37`)
+## Current state (30 Dec 2026, `sw.js` VERSION `svadhyay-v39`)
 
 **Shelves (fixed order, `SHELF_ORDER` in app.js):** सन्त-वाणी (a saint's own words) → शास्त्र और टीका (a text with its meaning) → वेदान्त (Advaita works: tripura + the 4 आलू वाले बाबा books, in reading order वेदान्त रहस्य → पंचकोश विवेक → महावाक्य → वेदान्त दीपिका → त्रिपुरारहस्य; order within a shelf = order in books.json) → साधना और जीवन (guidance for daily life). Unknown categories go after these.
 
@@ -201,6 +201,15 @@ Every वचन (card, daily वचन, image, copy/share, media notification) i
 
 - New shelf वेदान्त in `SHELF_ORDER` after शास्त्र और टीका.
 - **दृष्टान्त-सूची links:** the docx conversion gave links like `#दषटनत-…` / `#drishtant01` pointing at pandoc auto-ids that the app does not know (it only knows `id="…"` spans). Fix: put `<span id="<same id>" class="anchor"></span>` at the start of the first paragraph after each `### दृष्टान्त — …` heading. Match by **exact** title; a loose match let chapter links (“आत्मा”, “जीव”) grab दृष्टान्त headings. `#/check/<slug>` lists broken links.
+
+## Search (v38)
+
+- **Where:** search icon in the top bar → `#/search/<words>` (all वचन + all books); the book page's own box (`#/book/<slug>/<words>` pre-fills it). One engine for both: `search.js` (pure, wrapped in `SEARCH`, also loads in Node).
+- **Nothing pre-built.** A book is normalised the first time it is searched (all 23 books ≈ 0.4 s in Node). The first search fetches every book not yet opened (≈ 26 MB of text, less over the wire; message “ग्रन्थ लोड हो रहे हैं…”); the browser keeps them, so later searches are instant and work offline. A book that fails to load (offline) is skipped and counted in a note. So adding a book needs no index step.
+- **Spelling** (`norm`): ़ dropped, ँ→ं, न्त-type clusters→ं, ः and दु:ख colon dropped, hyphens/dashes = space, one-codepoint nukta letters → plain. Applied to text and query alike. `normMap` is the same character by character (for snippets/links); a test over all 62k paragraphs showed 0 differences — keep them in step if either changes.
+- **Matching:** words of ≤ 3 characters (मन, नाम, जप, धन) match only as whole words plus case endings; longer ones as word-starts (क्रोध → क्रोधी, क्रोधित). Stop-words (का, में, क्या, कैसे, नहीं…) dropped; every remaining word must be in the same paragraph. Results: exact phrase → all words as typed → “सम्बन्धित शब्दों से” (some word matched only through its family), with the family words listed.
+- **`books/words.json`:** `families` (one line = words that bring each other in; **one hop only**) and `ask` (the suggested-question chips). Never put two-meaning words in a family (काम, नाम, राग, मद, अर्थ, काल, होनी, भ्रम, संगति — the last is गीता-तत्त्वालोक’s verse-link label). `node tools/words-check.js` prints how often each word occurs (0 = dead; huge = check). When adding a book with new vocabulary, extend families; nothing else to do.
+- Links from results open the reader with `/f/<40 chars from the hit>`, so the exact paragraph flashes; the highlight is widened to the whole word (a mark ending mid-word splits a letter from its vowel sign).
 
 ## Known issues / decisions
 

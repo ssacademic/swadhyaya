@@ -352,6 +352,7 @@ function practiceHtml() {
 
 function topbar(extra = '') {
   return `<header class="top"><a href="#/" class="brand" lang="hi">स्वाध्याय</a><nav>${extra}
+    <a class="ib" href="#/search" aria-label="खोज" title="खोज">${ICON.search}</a>
     <button class="ib" data-settings aria-label="सेटिंग" title="पढ़ने की सुविधा">${ICON.aa}</button></nav></header>`;
 }
 // Four places, always one thumb away: today, books, vachans, your collection.
@@ -361,6 +362,7 @@ function tabbar(active) {
 }
 
 const ICON = {
+  search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>',
   bookmark: '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
   aa: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -711,7 +713,7 @@ async function viewCheck(slug) {
   </div>`;
 }
 
-async function viewBook(slug) {
+async function viewBook(slug, q = '') {
   const bk = await loadBook(slug), m = bk.meta, d = new Set([...done(slug)].filter(x => x < bk.units.length));
   const last = store.get('last', null);
   const resume = last && last.slug === slug ? last.ui : 0;
@@ -770,25 +772,88 @@ async function viewBook(slug) {
     if (e.target.closest('[data-reset-yes]')) return withUndo(['done:' + slug, 'pos', 'last'], () => { clearBook(); route(); }, 'प्रगति मिटाई गई');
   };
   $('#sform').onsubmit = e => { e.preventDefault(); search(bk, $('#q').value.trim()); };
+  if (q) { $('#q').value = q; search(bk, q); }
   const here = $('.toc .here'); if (here) here.scrollIntoView({ block: 'center' });
   scrollTo(0, 0);
 }
 
-function search(bk, q) {
+/* ---------- search (search.js + books/words.json) ----------
+   Nothing is pre-built: a book is made searchable when it is first searched, so a new book needs no index. */
+let WORDS = null, vdoc = null;
+const sdocs = {};
+async function loadWords() {
+  if (WORDS) return WORDS;
+  let w = {}; try { w = await (await fetch('books/words.json')).json(); } catch { }
+  return (WORDS = { ask: w.ask || [], fi: SEARCH.familyIndex(w) });
+}
+function bookDoc(bk) {   // a book as paragraphs, each remembering its sitting
+  const slug = bk.meta.slug; if (sdocs[slug]) return sdocs[slug];
+  const bl = [];
+  bk.units.forEach((u, ui) => { for (const b of u.md.split(/\n\s*\n/)) { const t = plain(b.replace(/^#{1,6}\s+/gm, '')); if (t && !/^[❀✿✦✧❁◆*•·\s॥।]+$/.test(t)) bl.push({ ui, t, title: u.title }); } });
+  return (sdocs[slug] = { bl, doc: SEARCH.makeDoc(bl.map(x => x.t)) });
+}
+async function vachanDoc() { if (vdoc) return vdoc; const all = await allVachans(); return (vdoc = { all, doc: SEARCH.makeDoc(all.map(v => v.text)) }); }
+const hitHtml = (t, r, pad) => { const s = SEARCH.snippet(t, r.at, r.len, pad); return `${esc(s.pre)}<mark>${esc(s.hit)}</mark>${esc(s.post)}`; };
+// the reader finds the paragraph by its text, so pass enough of it from the hit on
+const hitHref = (slug, x, r) => { const [s] = SEARCH.origRange(x.t, r.at, r.len); return `#/read/${slug}/${x.ui}/f/${encodeURIComponent(x.t.slice(s, s + 40))}`; };
+const passLi = (slug, x, r) => `<li><a href="${hitHref(slug, x, r)}"><small lang="hi">${esc(x.title)}</small><span lang="hi">${hitHtml(x.t, r, 50)}</span></a></li>`;
+const relWords = (P, W) => [...new Set([...P.wholeWords, ...P.terms.flatMap(t => t.rel)])].map(w => W.fi.show.get(w) || w);
+const relHead = (P, W) => `<h2 class="shelf-h rel-h">सम्बन्धित शब्दों से</h2><p class="muted small" lang="hi">${esc(relWords(P, W).slice(0, 14).join(' · '))}</p>`;
+
+// within one book (the book page)
+async function search(bk, q) {
   const box = $('#results');
   if (q.length < 2) { box.innerHTML = ''; return; }
-  const res = [];
-  bk.units.forEach((u, ui) => {
-    for (const block of u.md.split(/\n\s*\n/)) {
-      const t = plain(block), at = t.indexOf(q);
-      if (at < 0) continue;
-      res.push({ ui, title: u.title, snip: (at > 50 ? '…' : '') + t.slice(Math.max(0, at - 50), at + q.length + 70) + '…' });
-      if (res.length >= 60) break;
-    }
-  });
-  box.innerHTML = `<p class="muted small">${res.length ? hiNum(res.length) + (res.length >= 60 ? '+' : '') + ' स्थान' : 'कुछ नहीं मिला'}</p>
-    <ul class="results">${res.map(r => `<li><a href="#/read/${bk.meta.slug}/${r.ui}/f/${encodeURIComponent(q)}">
-    <small lang="hi">${esc(r.title)}</small><span lang="hi">${esc(r.snip).split(esc(q)).join(`<mark>${esc(q)}</mark>`)}</span></a></li>`).join('')}</ul>`;
+  const W = await loadWords(), P = SEARCH.prepare(q, W.fi), d = bookDoc(bk), rs = SEARCH.match(d.doc, P);
+  const dir = rs.filter(r => r.kind !== 'related'), rel = rs.filter(r => r.kind === 'related'), li = r => passLi(bk.meta.slug, d.bl[r.i], r);
+  box.innerHTML = `<p class="muted small">${dir.length ? hiNum(dir.length) + (dir.length > 60 ? ' स्थान (पहले 60)' : ' स्थान') : 'ठीक यही शब्द नहीं मिला'}</p>
+    <ul class="results">${dir.slice(0, 60).map(li).join('')}</ul>
+    ${rel.length ? relHead(P, W) + `<ul class="results">${rel.slice(0, 40).map(li).join('')}</ul>` : ''}`;
+  localize(box);
+}
+
+/* #/search/<words> — all vachans, and every book on the phone */
+async function viewSearch(q = '') {
+  const W = await loadWords();
+  app.innerHTML = `${topbar()}<div class="wrap">
+    <h1 class="pageh">खोज</h1>
+    <form class="search" id="gform"><input type="search" id="gq" value="${esc(q)}" placeholder="कोई शब्द या प्रश्न — जैसे ‘क्रोध’" aria-label="खोजें" enterkeyhint="search"></form>
+    <div class="chips ask">${W.ask.map(a => `<a href="#/search/${encodeURIComponent(a)}" lang="hi" class="${a === q ? 'on' : ''}">${esc(a)}</a>`).join('')}</div>
+    <div id="gres">${q ? '<p class="muted">खोज रहे हैं…</p>' : '<p class="muted small">सभी वचनों और सभी ग्रन्थों में खोजता है — मिलते-जुलते शब्दों सहित (जैसे क्रोध के साथ रोष, गुस्सा)।</p>'}</div>
+  </div>${tabbar('')}`;
+  $('#gform').onsubmit = e => { e.preventDefault(); const v = $('#gq').value.trim(); $('#gq').blur(); if (v) location.hash = '#/search/' + encodeURIComponent(v); };
+  if (!q) { $('#gq').focus(); return; }
+  await runSearch(q, W);
+}
+async function runSearch(q, W) {
+  // every book is searched; a book not opened before is fetched once (the browser keeps it, so later searches are instant)
+  const here = location.hash, box = $('#gres'), P = SEARCH.prepare(q, W.fi);
+  await loadLibrary();
+  if (library.some(m => !books[m.slug])) box.innerHTML = '<p class="muted">ग्रन्थ लोड हो रहे हैं — पहली बार थोड़ा समय लगेगा…</p>';
+  const V = await vachanDoc();
+  const bks = (await Promise.all(library.map(m => loadBook(m.slug).catch(() => null)))).filter(Boolean), missing = library.length - bks.length;
+  if (location.hash !== here) return;           // the reader moved on while books loaded
+  const vr = SEARCH.match(V.doc, P), groups = bks.map(bk => { const d = bookDoc(bk); return { bk, d, rs: SEARCH.match(d.doc, P) }; });
+  const part = rel => {
+    const vs = vr.filter(r => (r.kind === 'related') === rel);
+    const gs = groups.map(g => ({ ...g, rs: g.rs.filter(r => (r.kind === 'related') === rel) })).filter(g => g.rs.length).sort((a, b) => b.rs.length - a.rs.length);
+    return { vs, gs };
+  };
+  const vli = r => { const v = V.all[r.i]; return `<li><a href="${ctxLink(v)}"><small lang="hi">${esc(metaOf(v.slug).title)}</small><span lang="hi">${hitHtml(v.text, r, 400)}</span></a></li>`; };
+  const gli = g => `<li><a class="sg-h" href="#/book/${g.bk.meta.slug}/${encodeURIComponent(q)}"><b lang="hi">${esc(g.bk.meta.title)}</b><small>${hiNum(g.rs.length)} स्थान →</small></a>
+    <ul class="results">${g.rs.slice(0, 3).map(r => passLi(g.bk.meta.slug, g.d.bl[r.i], r)).join('')}</ul></li>`;
+  const sec = (p, k) => `${p.vs.length ? `<h3 class="sub-h">वचन · ${hiNum(p.vs.length)}</h3><ul class="results" id="v${k}">${p.vs.slice(0, 8).map(vli).join('')}</ul>
+      ${p.vs.length > 8 ? `<button class="link small" data-vmore="${k}">सभी ${hiNum(Math.min(p.vs.length, 100))} वचन देखें</button>` : ''}` : ''}
+    ${p.gs.length ? `<h3 class="sub-h">ग्रन्थों में</h3><ul class="sgroups">${p.gs.map(gli).join('')}</ul>` : ''}`;
+  const D = part(false), R = part(true), none = !D.vs.length && !D.gs.length;
+  box.innerHTML = `${missing ? `<p class="muted small">${hiNum(missing)} ग्रन्थ लोड नहीं हो सके (इंटरनेट?), उनमें नहीं खोजा।</p>` : ''}
+    ${none ? '<p>ठीक यही शब्द नहीं मिले।</p>' : sec(D, 'd')}
+    ${R.vs.length || R.gs.length ? relHead(P, W) + sec(R, 'r') : ''}
+    ${none && !R.vs.length && !R.gs.length ? '<p class="muted small">कोई दूसरा शब्द आज़माएँ, या ऊपर का कोई प्रश्न।</p>' : ''}`;
+  box.onclick = async e => {
+    const m = e.target.closest('[data-vmore]');
+    if (m) { const k = m.dataset.vmore; $('#v' + k).innerHTML = (k === 'd' ? D : R).vs.slice(0, 100).map(vli).join(''); m.remove(); localize(box); }
+  };
   localize(box);
 }
 
@@ -1396,7 +1461,8 @@ async function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   try {
     if (parts[0] === 'read') { document.body.className = 'reading'; await viewReader(parts[1], +parts[2] || 0, parts[3], parts.slice(4).join('/')); }
-    else if (parts[0] === 'book') await viewBook(parts[1]);
+    else if (parts[0] === 'book') await viewBook(parts[1], parts.slice(2).join('/'));
+    else if (parts[0] === 'search') await viewSearch(parts.slice(1).join('/'));
     else if (parts[0] === 'library') await viewLibrary(parts[1]);
     else if (parts[0] === 'vachan') await viewVachanHome();
     else if (parts[0] === 'deck') { document.body.className = 'reading'; await viewDeck(parts[1]); }

@@ -298,3 +298,13 @@ mark.hl { background: color-mix(in srgb, var(--mark) 75%, transparent); color: i
 .toc li.sub + li:not(.sub), .toc li.sub + li.part { border-top: 1px solid var(--line); }
 .toc .sub-open { padding: 8px 4px 12px 1.25em; font: 400 .88rem var(--ui); border-bottom: 1px solid var(--line); }
 .toc details li.sub a span { font-weight: 400; }
+
+/* search */
+.chips.ask a { flex: none; border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 5px 12px; font-size: .88rem; color: var(--ink); text-decoration: none; }
+.chips.ask a.on { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+.sub-h { font-size: .95rem; color: var(--muted); font-weight: 600; margin: 18px 0 2px; }
+.rel-h { margin-top: 30px; }
+.sgroups { list-style: none; padding: 0; margin: 0; }
+.sgroups > li { margin: 8px 0 14px; }
+.sg-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; text-decoration: none; color: var(--accent); padding: 4px 0; }
+.sg-h small { color: var(--muted); white-space: nowrap; }
