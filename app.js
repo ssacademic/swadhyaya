@@ -48,7 +48,7 @@ async function loadBook(slug) {
   const meta = library.find(b => b.slug === slug);
   if (!meta) throw new Error('पुस्तक नहीं मिली');
   const txt = await (await fetch('books/' + meta.file)).text();
-  const bk = parseBook(txt, meta); await migrateLayout(slug, bk); store.set('units:' + slug, bk.units.length);
+  const bk = parseBook(txt, meta); await migrateLayout(slug, bk); store.set('units:' + slug, bk.units.length); store.set('uw:' + slug, bk.units.map(u => u.words));
   return (books[slug] = bk);
 }
 
@@ -398,9 +398,16 @@ const metaOf = slug => library.find(b => b.slug === slug) || {};
 // and the book is always true and points the reader to the source. (“श्रीरामकृष्णवचनामृत — प्रथम भाग” → “…, प्रथम भाग”)
 const speakerOf = slug => (metaOf(slug).title || '').replace(/\s+—\s+/, ', ');
 const opened = () => store.get('opened', {});
+// percent read = minutes of finished sittings out of the book's minutes (by words), not a count of sittings
+function readPct(slug, w = store.get('uw:' + slug, null)) {
+  const d = done(slug);
+  if (!w || !w.length) { const n = store.get('units:' + slug, 0); return n ? Math.min(100, Math.round([...d].filter(x => x < n).length / n * 100)) : 0; }
+  let t = 0, r = 0; w.forEach((x, i) => { t += x; if (d.has(i)) r += x; });
+  return t ? Math.min(100, Math.round(r / t * 100)) : 0;
+}
 function bookProgress(b) {
   const n = store.get('units:' + b.slug, 0), d = n ? [...done(b.slug)].filter(x => x < n).length : done(b.slug).size;
-  return { d, n, pct: n ? Math.min(100, Math.round(d / n * 100)) : 0 };
+  return { d, n, pct: readPct(b.slug) };
 }
 function coverHtml(b, cls = '') {
   return `<div lang="hi" class="cover ${cls}" style="--bc:${b.color || '#8a3b12'}"><span class="om">ॐ</span><b>${esc(b.title)}</b></div>`;
@@ -414,7 +421,7 @@ function tileHtml(b) {
 // every book keeps its own category (library chips, filters); only the home shelves group the small ones
 const catOf = b => b.category || 'अन्य';
 // shelves in a fixed, meaningful order: a saint's own words, then texts with their meaning, then guidance for daily life
-const SHELF_ORDER = ['सन्त-वाणी', 'शास्त्र और टीका', 'साधना और जीवन'];
+const SHELF_ORDER = ['सन्त-वाणी', 'शास्त्र और टीका', 'वेदान्त', 'साधना और जीवन'];
 const categories = () => { const c = [...new Set(library.map(catOf))], r = x => { const i = SHELF_ORDER.indexOf(x); return i < 0 ? (x === 'अन्य' ? 99 : 50) : i; }; return c.sort((a, b) => r(a) - r(b)); };
 function shelvesHtml() {
   // up to 4 books: a calm list; more: “पढ़ रहे हैं” + one horizontal shelf per category
@@ -708,7 +715,7 @@ async function viewBook(slug) {
   const bk = await loadBook(slug), m = bk.meta, d = new Set([...done(slug)].filter(x => x < bk.units.length));
   const last = store.get('last', null);
   const resume = last && last.slug === slug ? last.ui : 0;
-  const pct = Math.round(d.size / bk.units.length * 100);
+  const pct = readPct(slug, bk.units.map(u => u.words));
   const pos = store.get('pos', {}), part = k => d.has(k) ? 1 : Math.min(.97, pos[posKey(slug, k)] || 0);
   const fill = f => f > .02 && f < 1 ? `<i class="tfill" style="width:${Math.round(f * 100)}%"></i>` : '';
   const rounds = store.get('rounds:' + slug, 0), complete = d.size >= bk.units.length;
@@ -823,7 +830,7 @@ async function viewReader(slug, ui, mode, target) {
 
   const d = done(slug);
   const updateLast = pct => store.set('last', { slug, ui, title: u.title + (u.pieces ? ` · ${u.piece}/${u.pieces}` : ''), pct });
-  updateLast(Math.round(d.size / bk.units.length * 100));
+  updateLast(readPct(slug, bk.units.map(x => x.words)));
 
   // note autosave
   $('#note').addEventListener('input', e => {
@@ -866,7 +873,7 @@ async function viewReader(slug, ui, mode, target) {
   new IntersectionObserver((ents, obs) => {
     if (ents.some(e => e.isIntersecting)) {
       const was = done(slug).size; markDone(slug, ui); markVachansOf(slug, u); obs.disconnect(); const now = done(slug).size;
-      updateLast(Math.round(now / bk.units.length * 100));
+      updateLast(readPct(slug, bk.units.map(x => x.words)));
       if (now === bk.units.length && was < now) toast('॥ ग्रन्थ पूर्ण ॥ — आपने पूरा ग्रन्थ पढ़ लिया', { label: 'देखें', fn: () => { location.hash = '#/book/' + slug; } });
     }
   }).observe($('#end .manan'));
@@ -941,15 +948,23 @@ function sayText(text, run, onDone, onPart) {
   const parts = sents.reduce((a, x) => { if (a.length && a[a.length - 1].length + x.length < 220) a[a.length - 1] += ' ' + x; else a.push(x); return a; }, []);
   if (!parts.length) return onDone();
   const voice = pickVoice(), total = parts.reduce((a, p) => a + p.length, 0);
-  let before = 0;
-  parts.forEach((t, i) => {
-    const s = new SpeechSynthesisUtterance(t), at = before; before += t.length;
+  /* one chunk at a time: the next is handed to the engine only when the previous has ended. Queuing them all at
+     once made Android's engine drop a word at chunk joins (heard as a word skipped every sentence or two). */
+  let i = 0, at = 0;
+  const next = () => {
+    if (!tts.on || run !== tts.n) return;
+    if (i >= parts.length) return onDone();
+    const t = parts[i++], s = new SpeechSynthesisUtterance(t), from = at; at += t.length;
     s.lang = 'hi-IN'; if (voice) s.voice = voice; s.rate = settings.rate || 0.9;
-    s.onstart = () => { tts.started = Date.now(); if (onPart && tts.on && run === tts.n) onPart(at / total); };
-    s.onerror = e => dbg('speech error: ' + e.error);
-    if (i === parts.length - 1) s.onend = () => { if (tts.on && run === tts.n) onDone(); };
+    s.onstart = () => { tts.started = Date.now(); tts.fails = 0; if (onPart && tts.on && run === tts.n) onPart(from / total); };
+    let gone = false; const on = () => { if (!gone) { gone = true; next(); } };   // some engines fire both error and end
+    s.onend = on;
+    // one failed chunk is skipped; three failures in a row mean the voice itself is not working: stop and say so
+    s.onerror = e => { dbg('speech error: ' + e.error); if (e.error === 'interrupted' || e.error === 'canceled' || gone) return;
+      if ((tts.fails = (tts.fails || 0) + 1) >= 3) { gone = true; tts.fails = 0; stopSpeak(); toast('आवाज़ नहीं चल पा रही — फ़ोन की Text-to-speech (आवाज़) सेटिंग देखें'); } else on(); };
     speechSynthesis.speak(s);
-  });
+  };
+  next();
 }
 function startTTS(mode = 'tts') {
   if (mode === 'tts' && !('speechSynthesis' in window)) { toast('इस ब्राउज़र में सुनने की सुविधा नहीं है'); return 0; }
@@ -1073,7 +1088,7 @@ function listenUnit(slug, ui, fromEl, auto) {
   // heard to the end (not skipped): mark it read, as scrolling to the end would
   const heard = () => {
     const was = done(slug).size; markDone(slug, ui); markVachansOf(slug, u);
-    const l = store.get('last', null); if (l && l.slug === slug) store.set('last', { ...l, pct: Math.round(done(slug).size / bk.units.length * 100) });
+    const l = store.get('last', null); if (l && l.slug === slug) store.set('last', { ...l, pct: readPct(slug, bk.units.map(x => x.words)) });
     if (done(slug).size === bk.units.length && was < bk.units.length) toast('॥ ग्रन्थ पूर्ण ॥');
     nextUnit();
   };
@@ -1261,7 +1276,7 @@ function markSaved() {
   const snips = mine.filter(x => !x.part).map(x => n(x.text.split('\n')[0]).slice(0, 40)).filter(Boolean);
   const blocks = $$('#chapter .body p, #chapter .body li, #chapter .body h2, #chapter .part-intro p');
   blocks.forEach(el => { const t = n(textOf(el)); el.classList.toggle('is-saved', snips.some(q => t.includes(q))); });
-  mine.filter(x => x.part).forEach(x => { const q = n(x.text); blocks.some(el => n(textOf(el)).includes(q.slice(0, 30)) && markRange(el, q)); });
+  const root = $('#chapter'); mine.filter(x => x.part).forEach(x => markRange(root, x.text));
 }
 // long-press / drag over words: offer to save exactly the selected words
 let selT;
@@ -1272,7 +1287,7 @@ document.addEventListener('selectionchange', () => {
     if (!m || !sel.rangeCount || sel.isCollapsed) return;
     const r = sel.getRangeAt(0), host = r.commonAncestorContainer.nodeType === 1 ? r.commonAncestorContainer : r.commonAncestorContainer.parentElement;
     if (!host || !host.closest('#chapter .body, #chapter .part-intro')) return;
-    const c = r.cloneContents(); $$('sup', c).forEach(x => x.remove());
+    const c = r.cloneContents(); $$('sup', c).forEach(x => x.remove()); $$('br', c).forEach(x => x.replaceWith('\n'));
     const text = c.textContent.replace(/[ \t]+/g, ' ').trim();
     if (text.length < 3) return;
     const bk = books[m[1]], u = bk && bk.units[+m[2]];
@@ -1293,18 +1308,18 @@ function showSelection(text, ctx) {
     a.hidden = true; try { getSelection().removeAllRanges(); } catch { }
   };
 }
-// mark the exact saved words inside a paragraph
-function markRange(el, text) {
-  const nodes = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  while (w.nextNode()) if (!w.currentNode.parentElement.closest('sup, mark.hl')) nodes.push(w.currentNode);
-  let flat = '', map = [];
-  nodes.forEach(n => { for (let i = 0; i < n.nodeValue.length; i++) { const ch = /\s/.test(n.nodeValue[i]) ? ' ' : n.nodeValue[i]; if (ch === ' ' && flat.endsWith(' ')) continue; flat += ch; map.push([n, i]); } });
-  const q = text.replace(/\s+/g, ' ').trim(), at = flat.indexOf(q);
-  if (at < 0) return false;
-  const [sn, so] = map[at], [en, eo] = map[at + q.length - 1];
-  const r = document.createRange(); r.setStart(sn, so); r.setEnd(en, eo + 1);
-  const mk = document.createElement('mark'); mk.className = 'hl';
-  try { r.surroundContents(mk); } catch { mk.appendChild(r.extractContents()); r.insertNode(mk); }
+// mark the exact saved words, even across a verse's line breaks or several paragraphs:
+// match ignoring all spaces and line breaks, then wrap each text node's share in its own <mark>
+function markRange(root, text) {
+  const q = text.replace(/\s+/g, ''); if (q.length < 2) return false;
+  const nodes = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) if (!w.currentNode.parentElement.closest('sup, mark.hl, script, style, button')) nodes.push(w.currentNode);
+  let flat = ''; const map = [];
+  nodes.forEach(n => { const v = n.nodeValue; for (let i = 0; i < v.length; i++) if (!/\s/.test(v[i])) { flat += v[i]; map.push([n, i]); } });
+  const at = flat.indexOf(q); if (at < 0) return false;
+  const segs = new Map();
+  for (let k = at; k < at + q.length; k++) { const [n, i] = map[k], g = segs.get(n); if (g) g[1] = i; else segs.set(n, [i, i]); }
+  segs.forEach(([a, b], n) => { const r = document.createRange(); r.setStart(n, a); r.setEnd(n, b + 1); const mk = document.createElement('mark'); mk.className = 'hl'; r.surroundContents(mk); });
   return true;
 }
 // the book's own chosen vachan get a faint margin line, so readers recognise them while reading

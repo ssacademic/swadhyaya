@@ -1,13 +1,13 @@
 /* स्वाध्याय — functional base styles (visual polish comes later) */
 :root {
   --bg: #f6efe2; --paper: #fbf6ec; --ink: #2b2118; --muted: #7a6a58; --line: #e3d6bf;
-  --accent: #8a3b12; --accent-soft: #f0dcc4; --mark: #f5d9a6;
+  --accent: #8a3b12; --accent-soft: #f0dcc4; --mark: #f5d9a6; --verse: #7a1d4c;
   --fs: 21px; --serif: 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', 'Kohinoor Devanagari', 'Mangal', serif;
   --ui: 'Noto Serif Devanagari', 'Kohinoor Devanagari', 'Mangal', system-ui, sans-serif;
   color-scheme: light;
 }
-:root[data-theme="light"] { --bg: #fdfcf9; --paper: #ffffff; --ink: #1f1d1a; --muted: #6f675d; --line: #e7e2d9; --accent: #9a4416; --accent-soft: #f6e6d4; --mark: #fbe3b5; }
-:root[data-theme="dark"] { --bg: #16130f; --paper: #1f1b16; --ink: #e8dfd0; --muted: #a39480; --line: #332c24; --accent: #e3a56c; --accent-soft: #3a2a1c; --mark: #5a3f1f; color-scheme: dark; }
+:root[data-theme="light"] { --bg: #fdfcf9; --paper: #ffffff; --ink: #1f1d1a; --muted: #6f675d; --line: #e7e2d9; --accent: #9a4416; --accent-soft: #f6e6d4; --mark: #fbe3b5; --verse: #821f52; }
+:root[data-theme="dark"] { --bg: #16130f; --paper: #1f1b16; --ink: #e8dfd0; --muted: #a39480; --line: #332c24; --accent: #e3a56c; --accent-soft: #3a2a1c; --mark: #5a3f1f; --verse: #e7a3c6; color-scheme: dark; }
 :root[data-font="noto"] { --serif: 'Noto Serif Devanagari', 'Kohinoor Devanagari', 'Mangal', serif; }
 
 * { box-sizing: border-box; }
@@ -110,7 +110,7 @@ mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 2
 .body p.q strong { color: var(--accent); }
 .body p.a strong { color: var(--muted); }
 .body p.vachan strong:first-child { color: var(--accent); margin-right: .2em; }
-.body p.verse { text-align: center; margin: 1.4em 0 .3em; font-size: 1.04em; line-height: 2; }
+.body p.verse { text-align: center; margin: 1.4em 0 .3em; font-size: 1.04em; line-height: 2; font-family: 'Noto Serif Devanagari', var(--serif); font-weight: 600; color: var(--verse); }  /* dohe, ślokas, padya: deep magenta, semi-bold (Noto has a real 600; Tiro has no bold) */
 .body p.iti { text-align: center; color: var(--accent); margin: 2em 0 1em; }
 .body p.src { text-align: center; font-size: .78em; color: var(--muted); margin: 0 0 .6em; }
 .body p.bhav { font-size: .9em; background: var(--accent-soft); padding: .6em .9em; border-radius: 8px; margin-bottom: 1.4em; }

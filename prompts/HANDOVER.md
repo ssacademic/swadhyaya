@@ -30,11 +30,11 @@ This chat has two jobs:
 | A new book | the book's **`.docx`** (or `.md`), in addition to one of the above |
 | A bug | a screenshot + what you tapped |
 
-## Current state (28 Dec 2026, `sw.js` VERSION `svadhyay-v33`)
+## Current state (30 Dec 2026, `sw.js` VERSION `svadhyay-v37`)
 
-**Shelves (fixed order, `SHELF_ORDER` in app.js):** सन्त-वाणी (a saint's own words) → शास्त्र और टीका (a text with its meaning) → साधना और जीवन (guidance for daily life). Unknown categories go after these.
+**Shelves (fixed order, `SHELF_ORDER` in app.js):** सन्त-वाणी (a saint's own words) → शास्त्र और टीका (a text with its meaning) → वेदान्त (Advaita works: tripura + the 4 आलू वाले बाबा books, in reading order वेदान्त रहस्य → पंचकोश विवेक → महावाक्य → वेदान्त दीपिका → त्रिपुरारहस्य; order within a shelf = order in books.json) → साधना और जीवन (guidance for daily life). Unknown categories go after these.
 
-**Books (14):**
+**Books (23):**
 
 | slug | type | sittings | वचन | notes |
 |---|---|---|---|---|
@@ -43,7 +43,7 @@ This chat has two jobs:
 | `ramakrishna-vachanamrit-1` | संवाद (dialogue diary) | 96 | 95 (hand-picked; each runs to the end of its thought) | `voice: श्रीरामकृष्ण` |
 | `ramakrishna-vachanamrit-2` | संवाद (dialogue diary) | 77 | 86 (hand-picked from 216 candidates; every one read in full) | `voice: श्रीरामकृष्ण`; converted from .docx with `pandoc -t gfm --wrap=none`, no parser changes needed |
 | `vaikunth-dham-ke-amrit-phal` | उपदेश: 482 numbered sayings (from slates) + 26 प्रश्नोत्तर | 15 | 259 (hand-picked from all 482 + Q&A, each read in full; left out: पद, quotations, भावार्थ, anecdotes, words to one person, food/medicine remedies, repeats) | Awadhi-flavoured speech kept by the editor; converted with pandoc, then `## वचनामृत/प्रश्नोत्तर/शब्द-सूची` raised to `#` |
-| `tripura-rahasya` | शास्त्र: 22 chapters of Hindi translation (॥ N॥) + विशेष notes; **its own Sanskrit removed on request** (299 śloka groups, chapter colophons, भूमिका quotes, the all-Sanskrit आत्मपरिचयः); quotations from other texts (गीता, तुलसी, देव्यथर्वशीर्ष …) kept; original with Sanskrit not in the repo | 42 | 140 (from the 1,192 translation paragraphs: 833 left after dropping narration were all read; kept the self-contained teachings of दत्तात्रेय, हेमलेखा, जनक, the Devi, हेमाङ्गद) | `category: शास्त्र और टीका`; ~9 h |
+| `tripura-rahasya` | शास्त्र: 22 chapters of Hindi translation (॥ N॥) + विशेष notes; **its own Sanskrit removed on request** (299 śloka groups, chapter colophons, भूमिका quotes, the all-Sanskrit आत्मपरिचयः); quotations from other texts (गीता, तुलसी, देव्यथर्वशीर्ष …) kept; original with Sanskrit not in the repo | 42 | 140 (from the 1,192 translation paragraphs: 833 left after dropping narration were all read; kept the self-contained teachings of दत्तात्रेय, हेमलेखा, जनक, the Devi, हेमाङ्गद) | `category: वेदान्त` (moved 30 Dec; progress unaffected); ~9 h |
 | `bhavarog-ki-ramban-dava` | साधना: पोद्दारजी's essays (दस 'सकार', numbered rules) | 23 | 88 (39 numbered maxims + 49 prose sentences; left out dated women's-conduct list, health rules, list-dependent items) | |
 | `tulsi-dohawali` (title “तुलसी दोहावली”; other दोहावलियाँ may come) | शास्त्र: 573 दोहे, each with भावार्थ | 23 (दोहा-सूची stays one sitting) | 147 (doha's 2 lines + full भावार्थ as one 3-line वचन; left out narrative, astrology, women/caste dohe) | |
 | `charpat-panjarika` | शास्त्र: भज गोविन्दं, 16 verses + सुरतटिनी; अर्थ, समश्लोकी पद्य, विवेचन, दृष्टान्त | 34 | 120 (15 अर्थ + 105 from 519 विवेचन sentences; left out the नारी-देह chapter and story parts) | its little Sanskrit (19 verse blocks) kept: it *is* the famous text |
@@ -56,7 +56,17 @@ This chat has two jobs:
 
 | `gitabhavan-doha-sangrah` | सन्त-वाणी: 407 dohas (कबीर, तुलसी, नारायण स्वामी, दयाबाई, नानक …) + सरलार्थ (by the editor) + गंगा श्लोक | 16 | 248 (doha + सरलार्थ; a source line “— रामचरितमानस …” between them is skipped, each line checked on its own; Ramayana story dohas, women/caste and harsh ones left out) | |
 
-**All 8 books from 28 Dec are in.** Sanskrit kept in verse/reference books (user, 28 Dec).
+| `shri-anurag-ras` | सन्त-वाणी: नारायण स्वामी, 184 दोहे + सरलार्थ | 8 | 120 (doha + सरलार्थ; kings-list, women, harsh and most beauty-description dohe left out) | same editor/layout as गीताभवन |
+| `naasket-lila` | साधना: चरणदासजी, नचिकेता कथा (verse + group भावार्थ) | 23 | 14 (teaching dohe only, 2 lines; story, hells and rebirth-as-animal dohe left out) | |
+| `radheshyam-bhaktmal` | साधना: 12 भक्त-चरित, राधेश्याम तर्ज़ | 37 | 48 (couplets that teach on their own; 2927 couplets, mostly story) | each story's short `## प्रार्थना/मंगलाचरण` moved under the next `##` heading as `###`, so no 9-word sittings |
+| `gitatattvalok` | शास्त्र: उड़िया बाबाजी की गीता-व्याख्या | 77 | 153 (his own commentary/answers, picked in two rounds — the second read the sentences an over-strict word filter had dropped; “उत्तर —/व्याख्या —” label stripped from the card; technical Vedanta, caste talk left out) | Sanskrit kept |
+| `bhaktisagar` | सन्त-वाणी: चरणदासजी, 16 ग्रन्थ | 97 (+ पद्य-सूची) | 103 (verse of up to 6 lines + its own भावार्थ from भक्ति/कर्म/गुरु/मन texts; yoga, स्वरोदय, उपनिषद्, ब्रज-लीला texts give no वचन) | `# श्री भक्तिसागर` heading removed (it only made a redundant part label); title page says “निजी उपयोग के लिए” |
+| `vedant-rahasya` | वेदान्त, आलू वाले बाबा: 6 प्रकरण + दृष्टान्त-सूची | 21 | 28 (all 92 sentence candidates read) | `# प्रस्तावना` lowered to `##`; 15 दृष्टान्त anchors added |
+| `panchkosh-vivek` | वेदान्त: शरीर/कोश/अवस्था विवेक, संवाद | 36 | 28 (461 read; mostly technical, low yield) | `# गुरु-स्तुति` lowered; 21 anchors |
+| `mahavakya` | वेदान्त: जीव, ईश्वर, तत्त्वमसि, सात भूमिका, मुक्ति | 33 | 30 (479 read) | `# प्रस्तावना` lowered; शान्ति-पाठ folded as `###` into प्रस्तावना; 25 anchors |
+| `vedant-dipika` | वेदान्त: 24 प्रश्नोत्तर | 47 | 39 (652 read) | `# मंगल` folded as `###`; its दृष्टान्त-सूची has no links |
+
+**All 8 books from 28 Dec and 5 from 30 Dec are in.** भक्त-कथा books sit on साधना और जीवन (a 2-book shelf would be thin). Sanskrit kept in verse/reference books (user, 28 Dec).
 
 
 **Themes:** 10 shared themes in `books/themes.json`, each with sub-topics (e.g. भक्ति और प्रेम → भक्ति, प्रेम, भक्त, कृपा, व्याकुलता, जगन्माता).
@@ -174,6 +184,23 @@ Every वचन (card, daily वचन, image, copy/share, media notification) i
 - Verse books: a वचन can be just the verse lines (one `>` line each). `/home/claude/work/tools/build_vachans_ml.py` takes list text with ` ⏎ ` between lines.
 
 - `LABEL` in book.js now also knows भाग / पद्य / श्लोक: such a line right before a heading becomes the chapter's kicker instead of a stray last line of the sitting before (fixed तुलसी दोहावली, चर्पट पंजरिका, मणिरत्नमाला; sittings unchanged).
+
+## 29 Dec fixes (v34)
+- **Highlight**: `markRange(root, text)` matches over the whole sitting ignoring every space/line break and wraps each text node's share in its own `mark.hl`, so a selection across a doha's `<br>` or several paragraphs is shown. The selected text keeps `<br>` as `\n`.
+- **% पढ़ा** = words (≈ minutes) of finished sittings ÷ the book's words: `readPct()`, word list kept as `uw:<slug>` in localStorage (falls back to the sitting count until the book is opened once).
+- **Device voice**: chunks are spoken one at a time (next on `onend`), not all queued; Android dropped a word at each join. One failed chunk is skipped; 3 failures in a row → stop + toast to check the phone's TTS.
+- **Verse style**: `p.verse` (dohe, ślokas, padya) = deep magenta `--verse` (#7a1d4c; dark #e7a3c6), Noto Serif Devanagari 600 (Tiro has no bold). Headings keep the rust `--accent`.
+- smoke-test.js now has a stand-in speech engine (headless Chrome has no voices).
+
+- `LABEL` also knows ग्रन्थ (भक्तिसागर's “ग्रन्थ 1…16”).
+- Reusable: `/home/claude/work/tools/build_doha_vachans.py book dohas.txt picks out slug note` (doha + meaning cards); `/home/claude/work/dohas.py` extracts them.
+
+- **Lesson (30 Dec):** the topic list only *labels* वचन; it never limits them. What does limit them is the candidate extraction (word filters, length caps, “2-line doha only”). Keep extraction wide and let reading do the choosing; a mechanical filter silently drops good lines (गीतातत्त्वालोक went 114 → 153, भक्तिसागर 65 → 103 after widening).
+
+## 30 Dec (v37, 4 वेदान्त books)
+
+- New shelf वेदान्त in `SHELF_ORDER` after शास्त्र और टीका.
+- **दृष्टान्त-सूची links:** the docx conversion gave links like `#दषटनत-…` / `#drishtant01` pointing at pandoc auto-ids that the app does not know (it only knows `id="…"` spans). Fix: put `<span id="<same id>" class="anchor"></span>` at the start of the first paragraph after each `### दृष्टान्त — …` heading. Match by **exact** title; a loose match let chapter links (“आत्मा”, “जीव”) grab दृष्टान्त headings. `#/check/<slug>` lists broken links.
 
 ## Known issues / decisions
 

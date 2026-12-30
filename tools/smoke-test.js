@@ -4,6 +4,12 @@ const { chromium } = require('playwright');
 const S = process.argv[2], U = 'http://localhost:8765/';
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, hasTouch: true });
+  // a stand-in speech engine: headless Chrome has no voices, and a real phone speaks each chunk for a few seconds
+  await ctx.addInitScript(() => {
+    const eng = { speaking: false, pending: false, paused: false, getVoices: () => [], addEventListener() { }, pause() { }, resume() { },
+      cancel() { clearTimeout(eng.t); eng.speaking = false; }, speak(u) { eng.speaking = true; setTimeout(() => u.onstart && u.onstart(), 20); eng.t = setTimeout(() => { eng.speaking = false; u.onend && u.onend(); }, 4000); } };
+    Object.defineProperty(window, 'speechSynthesis', { value: eng, configurable: true }); window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+  });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && !/ERR_TUNNEL|fonts/.test(m.text()) && errs.push(m.text()));
   let n = 0; const shot = async name => { await p.waitForTimeout(250); await p.screenshot({ path: `${S}/${String(++n).padStart(2, '0')}-${name}.png` }); };
   const log = (...a) => console.log(String(n).padStart(2, '0'), ...a);

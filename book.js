@@ -78,7 +78,7 @@ const plain = s => s.replace(/\[\^[^\]]+\]/g, '').replace(/\[([^\]]*)\]\([^)]*\)
 const wordsIn = s => (s.match(/\S+/g) || []).length;
 
 /* ---------- Book parsing: split into chapters and reading sittings ---------- */
-const LABEL = /^(अध्याय|शिक्षा|प्रकरण|सर्ग|पाठ|कथा|प्रसंग|भाग|पद्य|श्लोक)\s+\S+$/;  // a number line printed just before a heading
+const LABEL = /^(अध्याय|शिक्षा|प्रकरण|सर्ग|पाठ|कथा|प्रसंग|भाग|पद्य|श्लोक|ग्रन्थ)\s+\S+$/;  // a number line printed just before a heading
 // "वचन 97–145" for a part made of numbered sayings (label only; sittings are not affected)
 function sayingRange(bl) {
   const n = bl.map(b => (b.match(/^\*\*(\d+)\.\*\*/) || [])[1]).filter(Boolean);
