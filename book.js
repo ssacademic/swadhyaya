@@ -11,7 +11,8 @@ const escB = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;'
 function inline(s) {
   s = s.replace(/\\([\\`*_{}\[\]()#+\-.!>|])/g, (m, c) => `\u0000${c.charCodeAt(0)}\u0000`);
   s = s.replace(/\[\^([^\]\s]+)\]/g, (m, id) => `<sup class="fnref"><a href="#" data-fn="${escB(id)}">${escB(id)}</a></sup>`);
-  s = s.replace(/\[([^\]]*)\]\(([^)\s]+)\)/g, (m, t, u) => u.startsWith('#')
+  s = s.replace(/\[([^\]]*)\]\(([^)\s]+)\)/g, (m, t, u) => u.startsWith('#/') ? `<a href="${escB(u)}">${t}</a>`   // a link into the app (weekly reads → a book passage)
+    : u.startsWith('#')
     ? `<a href="#" data-anchor="${escB(u.slice(1))}">${t}</a>`
     : `<a href="${escB(u)}" target="_blank" rel="noopener">${t}</a>`);
   s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');

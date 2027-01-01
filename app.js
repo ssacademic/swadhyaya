@@ -381,6 +381,7 @@ async function viewHome() {
   <div class="wrap">
     <p class="greet">${greeting()} <span class="muted">· ${new Date().toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</span></p>
     <section class="card vachan-card" id="daily"><p class="label">आज का वचन</p><p class="vtext muted">…</p></section>
+    <div id="paathcard"></div>
     ${cont ? `<a class="card continue" href="#/read/${last.slug}/${last.ui}">
       <p class="label">जहाँ छोड़ा था</p><h3 lang="hi">${esc(last.title)}</h3>
       <p class="muted" lang="hi">${esc(cont.title)}</p>
@@ -391,7 +392,7 @@ async function viewHome() {
     ${shelvesHtml()}
     <p class="foot muted" lang="hi">॥ हरि ॐ तत्सत् ॥</p>
   </div>${tabbar('home')}`;
-  fillDaily();
+  fillDaily(); fillPaathCard();
 }
 
 /* ---------- the library: modular for 1, 5 or 50 books ---------- */
@@ -777,9 +778,103 @@ async function viewBook(slug, q = '') {
   scrollTo(0, 0);
 }
 
+/* ---------- हफ़्ते के पाठ: one read a week (books/paath/) ----------
+   index.json lists all 52 weeks (built by tools/paath-index.js); a week with "has" has its hafta-NN.md.
+   Every written week stays open, past or future: people need a theme when life calls for it, not the calendar. */
+let PAATH = null;
+async function loadPaath() { if (PAATH) return PAATH; try { PAATH = await (await fetch('books/paath/index.json')).json(); } catch { PAATH = []; } return PAATH; }
+// week of the year, 1–52; the last day or two of December belong to week 52
+const weekNow = (d = new Date()) => Math.min(52, Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 1)) / 864e5 / 7) + 1);
+function weekDates(n) {
+  const y = new Date().getFullYear(), a = new Date(y, 0, 1 + (n - 1) * 7), b = n === 52 ? new Date(y, 11, 31) : new Date(y, 0, 7 + (n - 1) * 7);
+  const f = d => d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' });
+  return `${f(a)} – ${f(b)}`;
+}
+const paathFile = n => `books/paath/hafta-${String(n).padStart(2, '0')}.md`;
+async function fillPaathCard() {
+  const box = $('#paathcard'); if (!box) return;
+  const P = await loadPaath(); if (!P.some(w => w.has)) return;
+  const w = P[weekNow() - 1];
+  box.innerHTML = w && w.has
+    ? `<a class="card paath-card" href="#/paath/${w.n}"><p class="label">इस हफ़्ते का पाठ</p><h3 lang="hi">${esc(w.t)}</h3>
+        <p class="muted small">हफ़्ता ${hiNum(w.n)} · ${weekDates(w.n)}</p><span class="go">पढ़ें →</span></a>`
+    : `<a class="card paath-card" href="#/paath"><p class="label">हफ़्ते के पाठ</p><p class="muted small">इस हफ़्ते का पाठ${w ? ` (<span lang="hi">${esc(w.t)}</span>)` : ''} अभी तैयार हो रहा है। बाकी पाठ देखें →</p></a>`;
+  localize(box);
+}
+async function viewPaathList() {
+  const P = await loadPaath(), now = weekNow(), notes = store.get('notes', {});
+  let sec = '', rows = '';
+  for (const w of P) {
+    if (w.sec !== sec) { sec = w.sec; rows += `<h2 class="shelf-h" lang="hi">${esc(sec)}</h2>`; }
+    const inner = `<span class="pn">${hiNum(w.n)}</span><span class="pt"><b lang="hi">${esc(w.t)}</b>
+      <small class="muted">${weekDates(w.n)}${w.fest ? ` · <span lang="hi">${esc(w.fest)}</span>` : ''}${w.n === now ? ' · <b class="now">इस हफ़्ते</b>' : ''}${notes['paath:' + w.n] ? ' · आपके विचार ✎' : ''}</small></span>`;
+    rows += w.has ? `<a class="prow${w.n === now ? ' cur' : ''}" href="#/paath/${w.n}">${inner}</a>` : `<div class="prow soon${w.n === now ? ' cur' : ''}">${inner}</div>`;
+  }
+  app.innerHTML = `${topbar()}<div class="wrap">
+    <h1 class="pageh">हफ़्ते के पाठ</h1>
+    <p class="muted small">साल के 52 हफ़्ते, हर हफ़्ते एक विषय — ग्रन्थों के अंशों से। जो पाठ अभी तैयार नहीं हैं, वे हल्के दिखते हैं।</p>
+    ${rows}</div>${tabbar('home')}`;
+}
+async function viewPaath(n) {
+  n = +n; const P = await loadPaath(), w = P[n - 1];
+  if (!w || !w.has) { location.hash = '#/paath'; return; }
+  let md = '';
+  try { const r = await fetch(paathFile(n)); if (r.ok) md = await r.text(); } catch { }
+  if (!md) { app.innerHTML = `${topbar()}<div class="wrap"><p>यह पाठ अभी खुल नहीं पाया (इंटरनेट?)।</p><p><a href="#/paath">सभी पाठ</a></p></div>${tabbar('home')}`; return; }
+  const nk = 'paath:' + n, note = store.get('notes', {})[nk];
+  const prev = P.slice(0, n - 1).reverse().find(x => x.has), next = P.slice(n).find(x => x.has);
+  app.innerHTML = `${topbar(`<a class="ib" href="#/paath" aria-label="सभी पाठ" title="सभी पाठ">${ICON.list}</a><button class="ib" data-plisten aria-label="सुनें" title="सुनें">${ICON.ear}</button>`)}
+  <article class="chapter paath" id="chapter">
+    <header class="chead"><p class="kicker">हफ़्ता ${hiNum(n)} · ${weekDates(n)}</p><h1 lang="hi">${esc(w.t)}</h1></header>
+    <div class="body" lang="hi">${renderMd(md.replace(/^#\s.*\n/, ''))}</div>
+  </article>
+  <section class="end">
+    <p class="orn">❀ ❀ ❀</p>
+    <div class="manan"><h3>आपके विचार</h3><p class="muted">इस हफ़्ते के पाठ से मन में जो आया — लिखते जाइए। कभी भी लौटकर बदल सकते हैं।</p>
+      <textarea id="note" rows="5" placeholder="यहाँ लिखें…">${esc(note?.t || '')}</textarea>
+      <small class="muted" id="nsaved">${note ? 'सहेजा हुआ' : 'लिखते ही सहेज लिया जाता है'}</small></div>
+    <nav class="pnav">${prev ? `<a class="card nextcard" href="#/paath/${prev.n}"><small class="muted">← पिछला पाठ</small><b lang="hi">${esc(prev.t)}</b></a>` : '<span></span>'}
+      ${next ? `<a class="card nextcard" href="#/paath/${next.n}"><small class="muted">अगला पाठ →</small><b lang="hi">${esc(next.t)}</b></a>` : '<span></span>'}</nav>
+    <p class="center small"><button class="link" data-pshare>यह पाठ किसी को भेजें</button> · <a href="#/paath">सभी पाठ</a></p>
+  </section>${tabbar('home')}`;
+  // सुनें: the reader's own voice engine, paragraph by paragraph (source lines are skipped)
+  $('[data-plisten]').onclick = () => {
+    if (tts.on) return stopSpeak();
+    try { navigator.mediaSession.metadata = tts.meta = new MediaMetadata({ title: `हफ़्ता ${n} · ${w.t}`, artist: 'हफ़्ते का पाठ', album: 'स्वाध्याय', artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }, { src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] }); } catch { }
+    const all = readables(), run = startTTS();
+    if (run) speakEl(all.find(el => el.getBoundingClientRect().bottom > 80) || all[0], run, () => { stopSpeak(); toast('पाठ पूरा हुआ'); });
+  };
+  $('[data-pshare]').onclick = async () => {
+    const url = location.href.split('#')[0] + '#/paath/' + n, title = `हफ़्ते का पाठ · ${w.t}`;
+    try { if (navigator.share) return await navigator.share({ title, text: title, url }); } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(url); toast('कड़ी कॉपी हो गई'); } catch { toast(url); }
+  };
+  let t0;
+  $('#note').addEventListener('input', e => {
+    clearTimeout(t0);
+    t0 = setTimeout(() => {
+      const all = store.get('notes', {}), t = e.target.value.trim();
+      if (t) all[nk] = { t, at: Date.now(), title: `हफ़्ता ${n} · ${w.t}` }; else delete all[nk];
+      store.set('notes', all); $('#nsaved').textContent = t ? 'सहेजा गया ✓' : '';
+    }, 500);
+  });
+  scrollTo(0, 0);
+}
+
 /* ---------- search (search.js + books/words.json) ----------
    Nothing is pre-built: a book is made searchable when it is first searched, so a new book needs no index. */
-let WORDS = null, vdoc = null;
+let WORDS = null, vdoc = null, pdocs = null;
+// written weekly reads as searchable paragraphs (quotes included; source lines left out)
+async function paathDocs() {
+  if (pdocs) return pdocs;
+  const P = await loadPaath(), out = [];
+  for (const w of P.filter(x => x.has)) {
+    try { const r = await fetch(paathFile(w.n)); if (!r.ok) continue;
+      const bl = (await r.text()).split(/\n\s*\n/).filter(b => !/^#\s|^— \[/.test(b.trim())).map(b => plain(b.replace(/^>\s?/gm, '').replace(/^#+\s*/gm, ''))).filter(Boolean);
+      out.push({ w, bl, doc: SEARCH.makeDoc(bl) }); } catch { }
+  }
+  return (pdocs = out);
+}
 const sdocs = {};
 async function loadWords() {
   if (WORDS) return WORDS;
@@ -834,6 +929,10 @@ async function runSearch(q, W) {
   const bks = (await Promise.all(library.map(m => loadBook(m.slug).catch(() => null)))).filter(Boolean), missing = library.length - bks.length;
   if (location.hash !== here) return;           // the reader moved on while books loaded
   const vr = SEARCH.match(V.doc, P), groups = bks.map(bk => { const d = bookDoc(bk); return { bk, d, rs: SEARCH.match(d.doc, P) }; });
+  const pg = (await paathDocs()).map(x => ({ ...x, rs: SEARCH.match(x.doc, P).filter(r => r.kind !== 'related') })).filter(x => x.rs.length);
+  if (location.hash !== here) return;
+  const pli = x => `<li><a class="sg-h" href="#/paath/${x.w.n}"><b lang="hi">हफ़्ता ${hiNum(x.w.n)} · ${esc(x.w.t)}</b><small>${hiNum(x.rs.length)} स्थान →</small></a>
+    <ul class="results">${x.rs.slice(0, 2).map(r => `<li><a href="#/paath/${x.w.n}"><span lang="hi">${hitHtml(x.bl[r.i], r, 50)}</span></a></li>`).join('')}</ul></li>`;
   const part = rel => {
     const vs = vr.filter(r => (r.kind === 'related') === rel);
     const gs = groups.map(g => ({ ...g, rs: g.rs.filter(r => (r.kind === 'related') === rel) })).filter(g => g.rs.length).sort((a, b) => b.rs.length - a.rs.length);
@@ -848,6 +947,7 @@ async function runSearch(q, W) {
   const D = part(false), R = part(true), none = !D.vs.length && !D.gs.length;
   box.innerHTML = `${missing ? `<p class="muted small">${hiNum(missing)} ग्रन्थ लोड नहीं हो सके (इंटरनेट?), उनमें नहीं खोजा।</p>` : ''}
     ${none ? '<p>ठीक यही शब्द नहीं मिले।</p>' : sec(D, 'd')}
+    ${pg.length ? `<h3 class="sub-h">हफ़्ते के पाठों में</h3><ul class="sgroups">${pg.map(pli).join('')}</ul>` : ''}
     ${R.vs.length || R.gs.length ? relHead(P, W) + sec(R, 'r') : ''}
     ${none && !R.vs.length && !R.gs.length ? '<p class="muted small">कोई दूसरा शब्द आज़माएँ, या ऊपर का कोई प्रश्न।</p>' : ''}`;
   box.onclick = async e => {
@@ -913,7 +1013,13 @@ async function viewReader(slug, ui, mode, target) {
     let el = null;
     if (mode === 'a') el = document.getElementById(target);
     if (mode === 'f') el = findBlock(target);
-    if (el) { el = el.closest('p,li,blockquote,h3') || el; el.scrollIntoView({ block: 'center' }); flash(el); }
+    if (el) {
+      el = el.closest('p,li,blockquote,h3') || el;
+      // a very long paragraph: land on the quoted words themselves, not the paragraph's middle
+      const at = mode === 'f' && el.getBoundingClientRect().height > innerHeight * 0.6 ? textRect(el, target) : null;
+      if (at) scrollTo(0, scrollY + at.top - innerHeight / 3); else el.scrollIntoView({ block: 'center' });
+      flash(el);
+    }
     else { const r = pos[nk] || 0; scrollTo(0, r * (document.documentElement.scrollHeight - innerHeight)); }
   });
   markSaved(); markVachans(slug);
@@ -975,7 +1081,7 @@ async function viewReader(slug, ui, mode, target) {
    Either way the text follows the voice, and continues into the next sitting. */
 const tts = { on: false, n: 0, lock: null, mode: null, el: null, carry: null, paused: false, followOff: 0 };
 const readables = () => $$('#chapter .part-intro p, #chapter .body h2, #chapter .body h3, #chapter .body p, #chapter .body li')
-  .filter(el => !el.classList.contains('orn') && !el.classList.contains('iti'));
+  .filter(el => !el.classList.contains('orn') && !el.classList.contains('iti') && !(el.classList.contains('src') && el.closest('.paath')));
 const hiVoices = () => { try { return speechSynthesis.getVoices().filter(v => /^hi/i.test(v.lang)); } catch { return []; } };
 const pickVoice = () => { const vs = hiVoices(); return vs.find(v => v.name === settings.voice) || vs[0] || null; };
 const audioEl = new Audio(); audioEl.preload = 'none';
@@ -1387,6 +1493,15 @@ function markRange(root, text) {
   segs.forEach(([a, b], n) => { const r = document.createRange(); r.setStart(n, a); r.setEnd(n, b + 1); const mk = document.createElement('mark'); mk.className = 'hl'; r.surroundContents(mk); });
   return true;
 }
+// where, on screen, the given text begins inside root (whitespace ignored) — for landing inside long paragraphs
+function textRect(root, text) {
+  const q = text.replace(/\s+/g, '').slice(0, 20); if (q.length < 2) return null;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let flat = ''; const map = [];
+  while (w.nextNode()) { const n = w.currentNode, v = n.nodeValue; if (n.parentElement.closest('sup')) continue; for (let i = 0; i < v.length; i++) if (!/\s/.test(v[i])) { flat += v[i]; map.push([n, i]); } }
+  const k = flat.indexOf(q); if (k < 0) return null;
+  const r = document.createRange(); r.setStart(map[k][0], map[k][1]); r.setEnd(map[k][0], map[k][1] + 1);
+  return r.getBoundingClientRect();
+}
 // the book's own chosen vachan get a faint margin line, so readers recognise them while reading
 async function markVachans(slug) {
   try {
@@ -1422,7 +1537,7 @@ async function viewSaved() {
   const draw = () => {
     const box = $('#slist');
     if (savedTab === 'n') {
-      box.innerHTML = notes.length ? notes.map(([k, n]) => `<a class="card saved" href="#/read/${k.replace(':', '/')}">
+      box.innerHTML = notes.length ? notes.map(([k, n]) => `<a class="card saved" href="${k.startsWith('paath:') ? '#/paath/' + k.slice(6) : '#/read/' + k.replace(':', '/')}">
         <p class="stext" lang="hi">${esc(n.t)}</p><p class="muted small"><span lang="hi">${esc(n.title || '')}</span> · ${date(n.at)}</p></a>`).join('')
         : '<p class="muted">हर अंश के अन्त में एक पंक्ति का मनन लिखें — वे यहाँ इकट्ठे होंगे।</p>';
     } else if (!saved.length) box.innerHTML = '<p class="muted">पढ़ते समय किसी अनुच्छेद को छूएँ और “सहेजें” चुनें — वह यहाँ आ जाएगा।</p>';
@@ -1463,6 +1578,7 @@ async function route() {
     if (parts[0] === 'read') { document.body.className = 'reading'; await viewReader(parts[1], +parts[2] || 0, parts[3], parts.slice(4).join('/')); }
     else if (parts[0] === 'book') await viewBook(parts[1], parts.slice(2).join('/'));
     else if (parts[0] === 'search') await viewSearch(parts.slice(1).join('/'));
+    else if (parts[0] === 'paath') await (parts[1] ? viewPaath(parts[1]) : viewPaathList());
     else if (parts[0] === 'library') await viewLibrary(parts[1]);
     else if (parts[0] === 'vachan') await viewVachanHome();
     else if (parts[0] === 'deck') { document.body.className = 'reading'; await viewDeck(parts[1]); }
